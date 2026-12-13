@@ -259,7 +259,7 @@ async def send_sms_code(request: SmsRequest):
         
         # Devino 2FA API настройки
         # devino_2fa_url = "https://phoneverification.devinotele.com/GenerateCode"
-        # devino_api_key = "8YF4D4R8k094r8uR3nwiEnsRuwIXRW67"
+        # devino_api_key = os.environ.get("DEVINO_API_KEY")
         
         # Отправляем запрос на генерацию кода через Devino 2FA API
         # headers = {
@@ -352,7 +352,7 @@ async def check_sms_code_with_devino(phone_number: str, code: str):
         
         # Devino 2FA API настройки
         # devino_check_url = "https://phoneverification.devinotele.com/CheckCode"
-        # devino_api_key = "8YF4D4R8k094r8uR3nwiEnsRuwIXRW67"
+        # devino_api_key = os.environ.get("DEVINO_API_KEY")
         
         # Отправляем запрос на проверку кода через Devino 2FA API
         # headers = {

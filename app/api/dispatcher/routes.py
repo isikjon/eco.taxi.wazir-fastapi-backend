@@ -1,3 +1,4 @@
+import os
 from fastapi import APIRouter, Request, HTTPException, status, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -558,6 +559,7 @@ async def dispatch_new_order(request: Request, db: Session = Depends(get_db)):
     taxipark = db.query(TaxiPark).filter(TaxiPark.id == taxipark_id).first()
     
     return templates.TemplateResponse("dispatcher/new_order.html", {
+        "twogis_api_key": os.environ.get("TWOGIS_API_KEY", ""),
         "request": request,
         "dispatcher": dispatcher,
         "taxipark_id": taxipark_id,

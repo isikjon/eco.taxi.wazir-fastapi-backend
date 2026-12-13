@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     VERSION: str = "2.0.0"
     API_V1_STR: str = "/api/v1"
 
-    SECRET_KEY: str = "your-secret-key-here-change-in-production"
+    SECRET_KEY: str  # задается в .env, без значения по умолчанию
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
 
@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     ]
 
     ADMIN_LOGIN: str = "Alexander"
-    ADMIN_PASSWORD: str = "123"
+    ADMIN_PASSWORD: str  # задается в .env
     
     # Firebase Cloud Messaging
     FCM_SERVICE_ACCOUNT_PATH: str = "firebase-service-account.json"

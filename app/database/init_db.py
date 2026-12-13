@@ -1,3 +1,4 @@
+import os
 from app.database.session import engine, SessionLocal
 from app.models.superadmin import SuperAdmin
 from app.models.driver import Driver
@@ -23,7 +24,7 @@ def init_database():
         existing_admin = db.query(SuperAdmin).filter(SuperAdmin.login == "Alexander").first()
 
         if not existing_admin:
-            hashed_password = get_password_hash("123")
+            hashed_password = get_password_hash(os.environ["INIT_SUPERADMIN_PASSWORD"])
             first_admin = SuperAdmin(
                 login="Alexander",
                 hashed_password=hashed_password,

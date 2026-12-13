@@ -26,13 +26,13 @@ def migrate_passwords():
                 # Если пароль еще не мигрирован, пересоздаем хеш
                 # В реальном проекте здесь нужно было бы знать оригинальный пароль
                 # Но для демо просто создаем новый хеш с дефолтным паролем
-                new_password = "admin123"  # Дефолтный пароль для всех
+                new_password = os.environ["MIGRATE_DEFAULT_PASSWORD"]  # задается через переменную окружения
                 admin.hashed_password = get_password_hash(new_password)
                 print(f"Обновлен пароль для администратора: {admin.login}")
         
         db.commit()
         print("✅ Миграция паролей завершена успешно!")
-        print("🔑 Дефолтный пароль для всех администраторов: admin123")
+        print("🔑 Дефолтный пароль взят из MIGRATE_DEFAULT_PASSWORD")
         
     except Exception as e:
         print(f"❌ Ошибка миграции: {e}")

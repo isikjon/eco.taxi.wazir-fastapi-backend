@@ -3,7 +3,7 @@
 {% block title %}Новый заказ - Taxi 2.0{% endblock %}
 
 {% block extra_head %}
-<script src="https://mapgl.2gis.com/api/js/v1?key=50ee04cc-386a-4c4a-9fb7-dc3573eceb7e"></script>
+<script src="https://mapgl.2gis.com/api/js/v1?key={{ twogis_api_key }}"></script>
 <script src="https://unpkg.com/@2gis/mapgl-directions@^2/dist/directions.js"></script>
 <script>
     let map;
@@ -99,7 +99,7 @@ function initMap() {
     map = new mapgl.Map('map', {
         center: osh,
         zoom: 13,
-        key: '50ee04cc-386a-4c4a-9fb7-dc3573eceb7e',
+        key: '{{ twogis_api_key }}',
         locale: 'ru_KG',
         enableTrackResize: true  // Автоматический ресайз карты
     });
@@ -132,7 +132,7 @@ function initMap() {
     // Создаем глобальный Directions объект один раз
     if (typeof mapgl.Directions !== 'undefined') {
         globalDirections = new mapgl.Directions(map, {
-            directionsApiKey: '50ee04cc-386a-4c4a-9fb7-dc3573eceb7e'
+            directionsApiKey: '{{ twogis_api_key }}'
         });
         console.log('Глобальный Directions API создан');
     }
@@ -276,7 +276,7 @@ function setPointB(coordinates) {
 }
 
 function reverseGeocode(coords, inputId) {
-    fetch(`https://catalog.api.2gis.com/3.0/items/geocode?lon=${coords[0]}&lat=${coords[1]}&fields=items.point,items.full_name&key=50ee04cc-386a-4c4a-9fb7-dc3573eceb7e&locale=ru_KG`)
+    fetch(`https://catalog.api.2gis.com/3.0/items/geocode?lon=${coords[0]}&lat=${coords[1]}&fields=items.point,items.full_name&key={{ twogis_api_key }}&locale=ru_KG`)
         .then(response => response.json())
         .then(data => {
             const input = document.getElementById(inputId);
@@ -420,7 +420,7 @@ async function calculateDistanceAndTime(coordsA, coordsB) {
         
         console.log('Отправляем запрос к Distance Matrix API:', requestBody);
         
-        const response = await fetch('https://routing.api.2gis.com/routing/7.0.0/global?key=50ee04cc-386a-4c4a-9fb7-dc3573eceb7e', {
+        const response = await fetch('https://routing.api.2gis.com/routing/7.0.0/global?key={{ twogis_api_key }}', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -903,7 +903,7 @@ async function searchAddresses(query) {
             point2: "80.3,39.2"   // Юго-восток Кыргызстана
         };
         
-        const apiUrl = `https://catalog.api.2gis.com/3.0/items?key=50ee04cc-386a-4c4a-9fb7-dc3573eceb7e&q=${encodeURIComponent(query)}&point1=${kyrgyzstanBounds.point1}&point2=${kyrgyzstanBounds.point2}&locale=ru_KG&fields=items.point,items.name,items.full_name&limit=10`;
+        const apiUrl = `https://catalog.api.2gis.com/3.0/items?key={{ twogis_api_key }}&q=${encodeURIComponent(query)}&point1=${kyrgyzstanBounds.point1}&point2=${kyrgyzstanBounds.point2}&locale=ru_KG&fields=items.point,items.name,items.full_name&limit=10`;
         
         const response = await fetch(apiUrl);
         const data = await response.json();
