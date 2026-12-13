@@ -1,229 +1,132 @@
-# Taxi Driver Registration API
+# 🚕 EcoTaxi · Backend
 
-FastAPI backend для регистрации и авторизации водителей такси.
+Серверная часть такси-платформы **EcoTaxi** (Wazir KG). Один сервис на FastAPI обслуживает четыре роли: водителей и клиентов из мобильных приложений, диспетчеров и суперадминистраторов из веб-панелей.
 
-## Установка и запуск
+> Заказы, статусы и онлайн-водители обновляются в реальном времени по WebSocket.
 
-### 1. Установка зависимостей
+---
+
+## ✨ Возможности
+
+| Роль | Что можно делать |
+|---|---|
+| 🧑‍✈️ **Водитель** | вход по SMS-коду, регистрация с данными авто и таксопарка, онлайн-статус, принятие и отказ от заказов, баланс и транзакции, статистика за неделю, фото-верификация, push-уведомления (FCM) |
+| 🙋 **Клиент** | регистрация и вход, создание заказа, статус заказа, способ оплаты |
+| 🎛️ **Диспетчер** | панель заказов, онлайн-водители, создание заказа с картой 2GIS, пополнение баланса водителей, проверка фото, аналитика |
+| 🛡️ **Суперадмин** | таксопарки и комиссии, администраторы, блокировка водителей и клиентов, метрики и аналитика |
+
+## 🧱 Стек
+
+- **FastAPI** и **Uvicorn**: API и веб-панели на Jinja2
+- **SQLAlchemy** и **SQLite**: база создаётся автоматически при старте
+- **JWT** (python-jose) и **passlib** для авторизации
+- **WebSocket**: заказы для водителей, клиентов и диспетчеров
+- Интеграции: **Devino** (SMS-коды 2FA), **Firebase Cloud Messaging**, **2GIS**
+
+## 🏗️ Архитектура
+
+```mermaid
+flowchart LR
+    D["Приложение водителя"] -- REST и WebSocket --> API
+    C["Приложение клиента"] -- REST и WebSocket --> API
+    W["Панель диспетчера и суперадмина"] -- HTML и REST --> API
+    API["FastAPI · main.py"] --> DB[("SQLite")]
+    API --> SMS["Devino · SMS 2FA"]
+    API --> FCM["Firebase · push"]
+    W --> MAP["2GIS · карта"]
+```
+
+## 📁 Структура
+
+```
+.
+├── main.py                    # точка входа, подключение роутеров
+├── api.py                     # мобильное API: таксопарки, SMS, вход и регистрация водителей
+├── api_balance.py             # баланс и транзакции водителя
+├── api_driver_profile.py      # профиль, автомобиль, недельные результаты
+├── api_photo_control.py       # фото-верификация водителей
+├── app/
+│   ├── api/                   # роутеры: auth, client, dispatcher, driver, superadmin
+│   ├── core/                  # настройки (pydantic-settings) и безопасность
+│   ├── database/              # сессия и инициализация БД
+│   ├── models/                # модели SQLAlchemy
+│   ├── schemas/               # схемы Pydantic
+│   ├── services/              # бизнес-логика, FCM, аналитика
+│   └── websocket/             # менеджер соединений и эндпоинты заказов
+├── templates/                 # шаблоны панелей диспетчера и суперадмина
+├── static/                    # CSS, JS, иконки
+├── migrations/                # точечные миграции схемы (запускаются вручную)
+├── init_db.py                 # создание таблиц
+├── optimize_db.py             # индексы для ускорения поиска
+├── migrate_passwords.py       # перевод паролей с bcrypt на pbkdf2_sha256
+└── nginx_websocket_config.txt # пример конфигурации nginx для WebSocket
+```
+
+## 🚀 Быстрый старт
+
+Нужен **Python 3.13**.
+
 ```bash
+git clone https://github.com/isikjon/eco.taxi.wazir-fastapi-backend.git
+cd eco.taxi.wazir-fastapi-backend
+
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
+
+cp .env.example .env     # заполните значения, см. таблицу ниже
+python init_db.py        # создаёт таблицы
+python main.py           # сервер на http://localhost:8081
 ```
 
-### 2. Запуск сервера
-```bash
-python start_server.py
-```
+После запуска документация API доступна по адресу `http://localhost:8081/docs`.
 
-Или вручную:
-```bash
-uvicorn api:app --host 0.0.0.0 --port 8000 --reload
-```
+Для продакшена сервер ставится за nginx, пример конфигурации с WebSocket лежит в `nginx_websocket_config.txt`.
 
-### 3. Доступ к API
-- **Сервер**: http://localhost:8000
-- **Документация**: http://localhost:8000/docs
-- **OpenAPI схема**: http://localhost:8000/openapi.json
+## ⚙️ Переменные окружения
 
-## API Endpoints
+| Переменная | Назначение |
+|---|---|
+| `SECRET_KEY` | ключ подписи JWT |
+| `ADMIN_PASSWORD` | пароль администратора |
+| `INIT_SUPERADMIN_PASSWORD` | пароль первого суперадмина при инициализации |
+| `MIGRATE_DEFAULT_PASSWORD` | пароль по умолчанию для `migrate_passwords.py` |
+| `DEVINO_API_KEY` | ключ Devino для SMS-кодов |
+| `TWOGIS_API_KEY` | ключ 2GIS для карты в панели диспетчера |
+| `DATABASE_URL` | в текущей версии не используется: сессия работает с SQLite `taxi_admin.db` |
 
-### 1. Получить список таксопарков
-```http
-GET /api/parks
-```
+Файл `firebase-service-account.json` (ключ сервисного аккаунта Firebase) кладётся в корень проекта, путь задаётся переменной `FCM_SERVICE_ACCOUNT_PATH`. В репозиторий он не попадает.
 
-**Ответ:**
-```json
-{
-  "parks": [
-    {
-      "id": 1,
-      "name": "ООО Платинум Партнер",
-      "city": "Ош",
-      "phone": "+970667788778",
-      "email": "example@gmail.com",
-      "address": "Кыргызстан г. Ок мкр Анар 1",
-      "working_hours": "Пн-Сб 10:00-18:00\nВс-выходной",
-      "commission_percent": 15,
-      "description": "Надежный партнер с многолетним опытом работы"
-    }
-  ],
-  "count": 4
-}
-```
+## 🔌 Эндпоинты
 
-### 2. Отправить SMS код
-```http
-POST /api/sms/send
-```
+| Раздел | Пути | Кто использует |
+|---|---|---|
+| Мобильное API | `GET /api/parks`, `POST /api/sms/send`, `POST /api/drivers/login`, `POST /api/drivers/register`, `GET /api/drivers/status` | приложение водителя |
+| Водители | `GET /api/drivers/profile`, `/car`, `/taxipark`, `/weekly-results`, `/balance`, `/transactions`, `/stats`, `POST /api/drivers/balance/topup`, `DELETE /api/drivers/delete-account`, `PUT /orders/{id}/accept`, `PUT /orders/{id}/reject`, префикс `/driver/api/...` | приложение водителя |
+| Клиенты | `/api/clients/register`, `/login`, `/status`, `/update`, `/update-payment-method`, `/create-order`, `GET /api/clients/orders/{id}/status` | приложение клиента |
+| Фото-контроль | `/api/photo-control/submit`, `/status`, `/pending`, `/approve`, `/upload-single`, `/stats` | водители и диспетчеры |
+| Диспетчер | `/auth/login`, страницы `/disp/...`, API `/disp/api/...` | веб-панель |
+| Суперадмин | `/superadmin/login`, страницы `/superadmin/...`, API `/superadmin/api/...` (таксопарки, администраторы, водители, клиенты, аналитика) | веб-панель |
+| WebSocket | `/ws/orders`, `/ws/orders/dispatcher`, `/ws/orders/driver/{driver_id}`, `/ws/orders/client/{client_phone}` | приложения и панели |
+| Служебные | `GET /health`, `GET /` (редирект на вход суперадмина) | мониторинг |
 
-**Тело запроса:**
-```json
-{
-  "phoneNumber": "+996700123456"
-}
-```
+## 🗄️ База данных
 
-**Ответ:**
-```json
-{
-  "success": true,
-  "message": "SMS код отправлен",
-  "test_code": "1111"
-}
-```
+Таблицы: `superadmins`, `administrators`, `taxiparks`, `drivers`, `clients`, `orders`, `transactions`, `photo_verifications`. Создаются при старте приложения и через `init_db.py`.
 
-### 3. Авторизация водителя
-```http
-POST /api/drivers/login
-```
+## 🧩 Миграции и служебные скрипты
 
-**Тело запроса:**
-```json
-{
-  "phoneNumber": "+996700123456",
-  "smsCode": "1111"
-}
-```
+| Файл | Что делает |
+|---|---|
+| `init_db.py` | создаёт таблицы |
+| `optimize_db.py` | добавляет индексы для поиска |
+| `migrate_passwords.py` | переводит пароли с bcrypt на pbkdf2_sha256 |
+| `migrations/*.py` | точечные изменения схемы SQLite: поля водителей, координаты, онлайн-статус, FCM-токен, фото-верификация, счётчики таксопарков, номера заказов |
 
-**Ответ для нового пользователя:**
-```json
-{
-  "success": true,
-  "isNewUser": true,
-  "message": "Новый пользователь, требуется регистрация"
-}
-```
+Скрипты из `migrations/` запускаются вручную, по одному.
 
-**Ответ для существующего пользователя:**
-```json
-{
-  "success": true,
-  "isNewUser": false,
-  "driver": {
-    "id": 1,
-    "phoneNumber": "+996700123456",
-    "fullName": "Иван Иванов",
-    "status": "registered"
-  }
-}
-```
+## 🔐 Данные и безопасность
 
-### 4. Регистрация водителя
-```http
-POST /api/drivers/register
-```
-
-**Тело запроса:**
-```json
-{
-  "user": {
-    "phoneNumber": "+996700123456",
-    "city": "Ош",
-    "fullName": "Иван Иванов",
-    "country": "Кыргызстан",
-    "licenseNumber": "AB 12 345678",
-    "issueDate": "01.01.2020",
-    "expiryDate": "01.01.2030",
-    "invitationCode": "123456"
-  },
-  "car": {
-    "brand": "Toyota",
-    "model": "Camry",
-    "color": "Белый",
-    "year": "2020",
-    "licensePlate": "01 KG H 1234"
-  },
-  "park": {
-    "id": 1,
-    "name": "ООО Платинум Партнер"
-  },
-  "timestamp": "2024-01-01T12:00:00Z"
-}
-```
-
-**Ответ:**
-```json
-{
-  "success": true,
-  "message": "Водитель успешно зарегистрирован",
-  "driver_id": 1,
-  "status": "registered"
-}
-```
-
-### 5. Проверить статус водителя
-```http
-GET /api/drivers/status?phoneNumber=+996700123456
-```
-
-**Ответ:**
-```json
-{
-  "exists": true,
-  "driver": {
-    "id": 1,
-    "phoneNumber": "+996700123456",
-    "fullName": "Иван Иванов",
-    "status": "registered",
-    "registeredAt": "2024-01-01 12:00:00"
-  }
-}
-```
-
-## База данных
-
-API автоматически создает SQLite базу данных `taxi_admin.db` со следующими таблицами:
-
-### parks
-- id (PRIMARY KEY)
-- name (TEXT)
-- city (TEXT) 
-- phone (TEXT)
-- email (TEXT)
-- address (TEXT)
-- working_hours (TEXT)
-- commission_percent (INTEGER)
-- description (TEXT)
-- created_at (TIMESTAMP)
-
-### drivers
-- id (PRIMARY KEY)
-- phone_number (TEXT UNIQUE)
-- full_name (TEXT)
-- city (TEXT)
-- country (TEXT)
-- license_number (TEXT)
-- issue_date (TEXT)
-- expiry_date (TEXT)
-- invitation_code (TEXT)
-- car_brand (TEXT)
-- car_model (TEXT)
-- car_color (TEXT)
-- car_year (TEXT)
-- license_plate (TEXT)
-- park_id (INTEGER FOREIGN KEY)
-- status (TEXT DEFAULT 'pending')
-- registration_data (TEXT JSON)
-- created_at (TIMESTAMP)
-- updated_at (TIMESTAMP)
-
-### sms_codes
-- id (PRIMARY KEY)
-- phone_number (TEXT)
-- code (TEXT)
-- expires_at (TIMESTAMP)
-- used (BOOLEAN DEFAULT FALSE)
-- created_at (TIMESTAMP)
-
-## Тестирование
-
-Для тестирования используйте:
-- **SMS код**: `1111` (работает для всех номеров)
-- **Документация API**: http://localhost:8000/docs
-
-## Разработка
-
-Для разработки запустите сервер с автоперезагрузкой:
-```bash
-uvicorn api:app --reload --host 0.0.0.0 --port 8000
-```
+- Секреты хранятся только в `.env`. В репозитории лежит шаблон `.env.example` без значений.
+- `admin_data.json`, `taxi_admin.db` и папка `uploads/` содержат персональные данные водителей и клиентов. В репозиторий они не попадают (см. `.gitignore`).
+- Для локальной проверки без SMS-шлюза в `api.py` есть тестовый код. Перед выходом в продакшен SMS-проверку через Devino нужно включить.
