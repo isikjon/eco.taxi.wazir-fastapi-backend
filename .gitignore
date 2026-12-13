@@ -152,3 +152,8 @@ uploads/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Personal data: keep outside the repository
+admin_data.json
+*.db
+uploads/
